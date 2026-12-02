@@ -51,7 +51,7 @@
         <div class="card-team p-4 flex items-center justify-between shadow-sm border-l-4 border-l-orange-500">
             <div class="lvl-badge text-xs italic">LV1</div>
             <div class="text-center">
-                <p class="text-[11px] font-black text-orange-600">35%</p>
+                <p class="text-[11px] font-black text-orange-600">20%</p>
                 <p class="text-[8px] uppercase text-slate-400 font-bold">Com.</p>
             </div>
             <div class="text-center">
@@ -132,12 +132,23 @@
         const userPhone = localStorage.getItem('userPhone');
         const baseUrl = "https://goodwolfis.github.io/alibaba/inscription.html";
 
+        // Génère un code de 6 lettres minuscules (a-z) uniquement
+        function generateLowercaseCode(phone) {
+            const cleanPhone = String(phone || '').replace(/\D/g, '');
+            const tail = cleanPhone.slice(-6).padStart(6, '0');
+            let code = '';
+            for (let i = 0; i < tail.length; i++) {
+                const digit = parseInt(tail[i], 10);
+                // Transforme chaque chiffre (0-9) en lettre minuscule (a-j)
+                code += String.fromCharCode(97 + (isNaN(digit) ? (i % 26) : digit));
+            }
+            return code.toLowerCase();
+        }
+
         async function loadTeamData() {
             if (!userPhone) return window.location.href = "index.html";
 
-            // Code d'invitation strictement de 6 caractères et en minuscules
-            const cleanPhone = userPhone.replace(/\D/g, '');
-            const myCode = cleanPhone.substring(cleanPhone.length - 6).toLowerCase();
+            const myCode = generateLowercaseCode(userPhone);
             document.getElementById('inviteCode').innerText = myCode;
             document.getElementById('inviteLink').innerText = `${baseUrl}?c=${myCode}`;
 
@@ -153,21 +164,19 @@
                     usersArray.forEach(u => {
                         if (u.referredBy && u.referredBy.toLowerCase().trim() === myCode) {
                             lv1++;
-                            comLV1 += (u.totalInvested || 0) * 0.35;
+                            comLV1 += (Number(u.totalInvested) || 0) * 0.20;
                             
-                            const uCleanPhone = (u.phone || '').replace(/\D/g, '');
-                            const uCode = uCleanPhone.substring(uCleanPhone.length - 6).toLowerCase();
+                            const uCode = generateLowercaseCode(u.phone);
                             usersArray.forEach(subU => {
                                 if (subU.referredBy && subU.referredBy.toLowerCase().trim() === uCode) {
                                     lv2++;
-                                    comLV2 += (subU.totalInvested || 0) * 0.02;
+                                    comLV2 += (Number(subU.totalInvested) || 0) * 0.02;
 
-                                    const subUCleanPhone = (subU.phone || '').replace(/\D/g, '');
-                                    const subUCode = subUCleanPhone.substring(subUCleanPhone.length - 6).toLowerCase();
+                                    const subUCode = generateLowercaseCode(subU.phone);
                                     usersArray.forEach(lastU => {
                                         if (lastU.referredBy && lastU.referredBy.toLowerCase().trim() === subUCode) {
                                             lv3++;
-                                            comLV3 += (lastU.totalInvested || 0) * 0.01;
+                                            comLV3 += (Number(lastU.totalInvested) || 0) * 0.01;
                                         }
                                     });
                                 }
