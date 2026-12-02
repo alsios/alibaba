@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ali Baba | Mon Compte</title>
+    <!-- Configuration PWA & Icône Mobile -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ff6a00">
+    <link rel="apple-touch-icon" href="0027FE2F-216A-45C4-A67B-C7115B56B9D0.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -52,6 +57,24 @@
                 <i class="fa-solid fa-list-ul text-white text-xl"></i>
             </div>
             <span class="text-[10px] font-bold uppercase tracking-tighter">Relevé</span>
+        </a>
+    </div>
+
+    <!-- BLOC TÉLÉCHARGEMENT APPLICATION ANDROID -->
+    <div class="px-4 mt-4">
+        <a href="Alibaba_VIP.apk" download="Alibaba_VIP.apk" id="downloadAppBtn" class="bg-gradient-to-r from-[#ff6a00] to-[#ff9800] text-white rounded-2xl p-4 flex items-center justify-between shadow-lg active:scale-95 transition-transform">
+            <div class="flex items-center gap-3">
+                <img src="0027FE2F-216A-45C4-A67B-C7115B56B9D0.png" alt="Logo App" class="w-11 h-11 rounded-xl object-cover border-2 border-white shadow">
+                <div>
+                    <p class="text-sm font-black uppercase tracking-wide flex items-center gap-1.5">
+                        <i class="fa-brands fa-android text-lg"></i> Télécharger l'App
+                    </p>
+                    <p class="text-[10px] font-semibold opacity-90">Version Android officielle (.APK)</p>
+                </div>
+            </div>
+            <div class="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center">
+                <i class="fa-solid fa-download text-white text-sm"></i>
+            </div>
         </a>
     </div>
 
@@ -113,13 +136,32 @@
                 const user = await response.json();
 
                 if (user) {
-                    document.getElementById('userBalance').innerText = `FC ${parseFloat(user.balance).toLocaleString()}`;
+                    document.getElementById('userBalance').innerText = `FC ${parseFloat(user.balance || 0).toLocaleString()}`;
                 }
             } catch (error) {
                 console.error("Erreur de récupération:", error);
                 document.getElementById('userBalance').innerText = "Erreur";
             }
         }
+
+        // --- GESTION INSTALLATION PWA SI DISPONIBLE ---
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        document.getElementById('downloadAppBtn').addEventListener('click', async function(e) {
+            // Si vous n'avez pas encore uploadé Alibaba_VIP.apk et que le navigateur propose l'installation PWA directe :
+            if (deferredPrompt) {
+                e.preventDefault();
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredPrompt = null;
+                }
+            }
+        });
 
         function logout() {
             if(confirm("Voulez-vous vraiment vous déconnecter ?")) {
