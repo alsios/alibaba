@@ -89,6 +89,7 @@
             if (!userPhone) return window.location.href = "index.html";
             const res = await fetch(`${DB_URL}/${userPhone}.json`);
             const data = await res.json();
+            if (!data) return;
 
             const investments = data.investissements || {};
             const vipCount = Object.keys(investments).length;
@@ -157,6 +158,7 @@
         async function validerAchat(id, prix) {
             const res = await fetch(`${DB_URL}/${userPhone}.json`);
             const user = await res.json();
+            if (!user) return alert("Compte introuvable.");
             const balance = user.balance || 0;
             const vip = vips.find(v => v.id === id);
 
@@ -183,8 +185,9 @@
                     body: JSON.stringify(updates)
                 });
 
+                // Commission de parrainage à 20 % (niveau 1), puis 2 % (niveau 2) et 1 % (niveau 3)
                 if (user.referredBy && user.referredBy !== "DIRECT") {
-                    await distribuerCommission(user.referredBy, prix * 0.35);
+                    await distribuerCommission(user.referredBy, prix * 0.20);
                     const p1Res = await fetch(`${DB_URL}/${user.referredBy}.json`);
                     const p1 = await p1Res.json();
                     if (p1 && p1.referredBy && p1.referredBy !== "DIRECT") {
