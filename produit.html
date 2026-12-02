@@ -68,39 +68,40 @@
         const userPhone = localStorage.getItem('userPhone');
 
         const vips = [
-            { id: 1, prix: 20000, jour: 5200, img: "IMG_3928.jpeg" },
-            { id: 2, prix: 50000, jour: 13500, img: "IMG_3929.jpeg" },
-            { id: 3, prix: 75000, jour: 19000, img: "IMG_3930.jpeg" },
-            { id: 4, prix: 100000, jour: 28000, img: "IMG_3931.jpeg" },
-            { id: 5, prix: 150000, jour: 42000, img: "IMG_3932.jpeg" },
-            { id: 6, prix: 280000, jour: 77000, img: "IMG_3933.jpeg" },
-            { id: 7, prix: 400000, jour: 96000, img: "IMG_3934.jpeg" },
-            { id: 8, prix: 700000, jour: 148000, img: "IMG_3935.jpeg" },
-            { id: 9, prix: 1000000, jour: 258000, img: "IMG_3936.jpeg" },
-            { id: 10, prix: 3000000, jour: 950000, img: "IMG_3937.jpeg" },
-            { id: 11, prix: 7500000, jour: 1850000, img: "IMG_3938.jpeg" },
-            { id: 12, prix: 10200000, jour: 2500000, img: "IMG_3939.jpeg" }
-        ];
+            { id: 1, prix: 20000, duree: 15, img: "IMG_3928.jpeg" },
+            { id: 2, prix: 50000, duree: 30, img: "IMG_3929.jpeg" },
+            { id: 3, prix: 75000, duree: 30, img: "IMG_3930.jpeg" },
+            { id: 4, prix: 100000, duree: 30, img: "IMG_3931.jpeg" },
+            { id: 5, prix: 150000, duree: 30, img: "IMG_3932.jpeg" },
+            { id: 6, prix: 280000, duree: 30, img: "IMG_3933.jpeg" },
+            { id: 7, prix: 400000, duree: 30, img: "IMG_3934.jpeg" },
+            { id: 8, prix: 700000, duree: 30, img: "IMG_3935.jpeg" },
+            { id: 9, prix: 1000000, duree: 30, img: "IMG_3936.jpeg" },
+            { id: 10, prix: 3000000, duree: 30, img: "IMG_3937.jpeg" },
+            { id: 11, prix: 7500000, duree: 30, img: "IMG_3938.jpeg" },
+            { id: 12, prix: 10200000, duree: 30, img: "IMG_3939.jpeg" }
+        ].map(v => ({
+            ...v,
+            jour: Math.round(v.prix * 0.10)
+        }));
 
         async function fetchInfo() {
             if (!userPhone) return window.location.href = "index.html";
             const res = await fetch(`${DB_URL}/${userPhone}.json`);
             const data = await res.json();
-            
-            // Nouveau système : on lit le dossier investissements
+
             const investments = data.investissements || {};
             const vipCount = Object.keys(investments).length;
-            
+
             document.getElementById('userBalance').innerText = `FC ${(data.balance || 0).toLocaleString()}`;
             document.getElementById('userVipCount').innerText = vipCount;
-            
+
             renderProducts(data.balance || 0, investments);
         }
 
         function renderProducts(currentBalance, investments) {
             const list = document.getElementById('vipList');
-            
-            // Compter combien de fois chaque VIP est possédé
+
             const ownedVipsCount = {};
             Object.values(investments).forEach(inv => {
                 ownedVipsCount[inv.vipId] = (ownedVipsCount[inv.vipId] || 0) + 1;
@@ -109,7 +110,7 @@
             list.innerHTML = vips.map(v => {
                 const count = ownedVipsCount[v.id] || 0;
                 const badge = count > 0 ? `<span class="active-badge italic">POSSÉDÉ (x${count})</span>` : '';
-                
+
                 return `
                 <div class="card-vip p-3 flex gap-4 items-center shadow-md relative">
                     ${badge}
@@ -119,7 +120,8 @@
                     <div class="w-2/3">
                         <h3 class="text-sm font-black text-[#ff6a00] uppercase italic">VIP ${v.id}</h3>
                         <p class="text-[10px] font-bold text-slate-700">Prix: FC ${v.prix.toLocaleString()}</p>
-                        <p class="text-[10px] font-bold text-orange-600">Gain/Jour: FC ${v.jour.toLocaleString()}</p>
+                        <p class="text-[10px] font-bold text-orange-600">Gain/Jour (10%): FC ${v.jour.toLocaleString()}</p>
+                        <p class="text-[10px] font-bold text-slate-500">Durée: ${v.duree} jours</p>
                         <button onclick="validerAchat(${v.id}, ${v.prix})" class="btn-buy mt-2 w-full py-2 text-[10px] uppercase">
                             Acheter
                         </button>
@@ -128,20 +130,23 @@
                 `;
             }).join('');
 
-            // Affichage des VIP achetés en haut
             const invArray = Object.values(investments);
             if (invArray.length > 0) {
                 const section = document.getElementById('myInvestmentSection');
                 section.classList.remove('hidden');
-                
+
                 document.getElementById('activeVipDisplay').innerHTML = invArray.map(inv => {
                     const myVip = vips.find(v => v.id == inv.vipId);
+                    if (!myVip) return '';
+                    const duree = inv.duree || myVip.duree;
+                    const gainJour = inv.gainJournalier || myVip.jour;
                     return `
                         <div class="bg-slate-900 p-4 rounded-2xl flex items-center gap-4 text-white shadow-xl">
                             <img src="${myVip.img}" class="w-16 h-16 rounded-xl object-cover border-2 border-green-500">
                             <div>
                                 <h3 class="text-lg font-black italic text-green-400">VIP ${myVip.id}</h3>
-                                <p class="text-[10px] opacity-80 font-bold italic">Production : FC ${myVip.jour.toLocaleString()} / jour</p>
+                                <p class="text-[10px] opacity-80 font-bold italic">Production : FC ${gainJour.toLocaleString()} / jour</p>
+                                <p class="text-[10px] opacity-80 font-bold italic">Durée : ${duree} jours</p>
                             </div>
                         </div>
                     `;
@@ -150,25 +155,26 @@
         }
 
         async function validerAchat(id, prix) {
-            // On récupère le solde à la seconde de l'achat pour éviter les erreurs
             const res = await fetch(`${DB_URL}/${userPhone}.json`);
             const user = await res.json();
             const balance = user.balance || 0;
+            const vip = vips.find(v => v.id === id);
 
             if (balance < prix) return alert("Solde insuffisant ! Veuillez recharger votre compte.");
-            if (!confirm(`Confirmer l'achat du VIP ${id} pour FC ${prix.toLocaleString()} ?`)) return;
+            if (!confirm(`Confirmer l'achat du VIP ${id} pour FC ${prix.toLocaleString()} (${vip.duree} jours) ?`)) return;
 
             try {
-                const now = Date.now(); 
-                const invId = "inv_" + now; // Identifiant unique pour cet achat
+                const now = Date.now();
+                const invId = "inv_" + now;
                 const nouveauSolde = balance - prix;
 
-                // On prépare les données à envoyer
                 const updates = {
                     balance: nouveauSolde,
                     [`investissements/${invId}`]: {
                         vipId: id,
-                        lastHarvest: now // Départ du chrono pour CE produit
+                        duree: vip.duree,
+                        gainJournalier: vip.jour,
+                        lastHarvest: now
                     }
                 };
 
@@ -177,7 +183,6 @@
                     body: JSON.stringify(updates)
                 });
 
-                // Commissions
                 if (user.referredBy && user.referredBy !== "DIRECT") {
                     await distribuerCommission(user.referredBy, prix * 0.35);
                     const p1Res = await fetch(`${DB_URL}/${user.referredBy}.json`);
