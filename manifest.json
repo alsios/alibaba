@@ -9,13 +9,13 @@
   "theme_color": "#FF6A00",
   "icons": [
     {
-      "src": "6AC676C8-BF3C-44E5-9A38-3E7BE943DF78.png",
+      "src": "0027FE2F-216A-45C4-A67B-C7115B56B9D0.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "6AC676C8-BF3C-44E5-9A38-3E7BE943DF78.png",
+      "src": "0027FE2F-216A-45C4-A67B-C7115B56B9D0.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
