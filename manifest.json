@@ -1,25 +1,24 @@
 {
-  "name": "Ali Baba VIP",
-  "short_name": "Ali Baba",
-  "description": "Boutique VIP et plateforme d'investissement Ali Baba",
+  "name": "Alibaba.com",
+  "short_name": "Alibaba",
+  "description": "Application mobile Alibaba.com",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#FF6A00",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "0027FE2F-216A-45C4-A67B-C7115B56B9D0.png",
+      "src": "6AC676C8-BF3C-44E5-9A38-3E7BE943DF78.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "0027FE2F-216A-45C4-A67B-C7115B56B9D0.png",
+      "src": "6AC676C8-BF3C-44E5-9A38-3E7BE943DF78.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
