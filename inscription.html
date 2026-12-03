@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#FF6A00">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="apple-touch-icon" href="IMG_3923.jpeg">
+    <link rel="apple-touch-icon" href="0027FE2F-216A-45C4-A67B-C7115B56B9D0.png">
 
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
@@ -17,6 +17,7 @@
         h1 { color: #FF6A00; margin-bottom: 5px; }
         p { color: #666; margin-bottom: 20px; font-size: 14px; }
         input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        #inviteCode { text-transform: lowercase; }
         button { width: 100%; padding: 12px; background-color: #FF6A00; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; }
         button:disabled { background-color: #ccc; }
         .login-link { margin-top: 20px; font-size: 14px; }
@@ -34,7 +35,7 @@
             <input type="tel" id="phone" placeholder="Numéro (ex: +243984874123)" pattern="^\+243[0-9]{9}$" required>
             <input type="password" id="pass" placeholder="Mot de passe (min 6 car.)" minlength="6" required>
             <input type="password" id="confirm_pass" placeholder="Confirmer le mot de passe" required>
-            <input type="text" id="inviteCode" placeholder="Code d'invitation (6 lettres - Optionnel)" maxlength="6" pattern="[a-zA-Z]{6}">
+            <input type="text" id="inviteCode" placeholder="Code d'invitation (6 lettres - Optionnel)" maxlength="6">
             <button type="submit" id="submitBtn">S'inscrire</button>
         </form>
 
@@ -46,14 +47,22 @@
     <script>
         const DB_URL = "https://alibaba-f22a0-default-rtdb.firebaseio.com/users";
 
+        function sanitizeLowerCode(val) {
+            return String(val || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 6);
+        }
+
         // 1. DÉTECTION DIRECTE DU CODE DE PARRAINAGE DANS L'URL (?c=abcdef)
         window.onload = function() {
+            const inviteField = document.getElementById('inviteCode');
+            inviteField.addEventListener('input', function() {
+                this.value = sanitizeLowerCode(this.value);
+            });
+
             const params = new URLSearchParams(window.location.search);
             const code = params.get('c');
             if (code) {
-                const cleanCode = code.toLowerCase().replace(/[^a-z]/g, '').substring(0, 6);
+                const cleanCode = sanitizeLowerCode(code);
                 if (cleanCode.length === 6) {
-                    const inviteField = document.getElementById('inviteCode');
                     inviteField.value = cleanCode;
                     inviteField.readOnly = true;
                     inviteField.style.backgroundColor = "#fff7f2";
@@ -68,23 +77,24 @@
             for (let i = 0; i < 6; i++) {
                 code += letters.charAt(Math.floor(Math.random() * letters.length));
             }
-            return code;
+            return code.toLowerCase();
         }
 
         document.getElementById('regForm').onsubmit = async function(e) {
             e.preventDefault();
             const btn = document.getElementById('submitBtn');
-            const phone = document.getElementById('phone').value.replace('+', '').trim();
+            const phone = document.getElementById('phone').value.replace(/\D/g, '').trim();
             const pass = document.getElementById('pass').value;
             const confirm = document.getElementById('confirm_pass').value;
-            const rawInvite = document.getElementById('inviteCode').value.toLowerCase().replace(/[^a-z]/g, '').trim();
+            const rawInviteInput = document.getElementById('inviteCode').value.trim().toLowerCase();
+            const cleanInvite = sanitizeLowerCode(rawInviteInput);
 
             if (pass !== confirm) {
                 alert("Les mots de passe ne sont pas identiques !");
                 return;
             }
 
-            if (rawInvite.length > 0 && rawInvite.length !== 6) {
+            if (rawInviteInput.length > 0 && cleanInvite.length !== 6) {
                 alert("Le code d'invitation doit contenir exactement 6 lettres minuscules.");
                 return;
             }
@@ -93,7 +103,6 @@
             btn.innerText = "Vérification...";
 
             try {
-                // Récupérer tous les utilisateurs pour vérifier les doublons et trouver le parrain
                 const allUsersRes = await fetch(`${DB_URL}.json`);
                 const allUsers = (await allUsersRes.json()) || {};
 
@@ -104,32 +113,43 @@
                     return;
                 }
 
-                // Trouver le numéro de téléphone du parrain à partir de son code à 6 lettres
+                // Trouver le parrain à partir de son code à 6 lettres minuscules
                 let sponsorPhone = "DIRECT";
-                if (rawInvite.length === 6) {
-                    const foundEntry = Object.entries(allUsers).find(([uPhone, uData]) => uData.myInviteCode === rawInvite);
+                if (cleanInvite.length === 6) {
+                    const foundEntry = Object.entries(allUsers).find(([uPhone, uData]) => {
+                        const dbCode = String((uData && uData.myInviteCode) || '').trim().toLowerCase();
+                        return dbCode === cleanInvite || String(uPhone) === cleanInvite;
+                    });
+
                     if (!foundEntry) {
                         alert("Code d'invitation invalide ! Vérifiez le code ou laissez le champ vide.");
                         btn.disabled = false;
                         btn.innerText = "S'inscrire";
                         return;
                     }
-                    sponsorPhone = foundEntry[0]; // Numéro de téléphone du parrain (compatible avec votre boutique VIP)
+                    sponsorPhone = foundEntry[0];
                 }
 
                 // Générer un code d'invitation unique à 6 lettres minuscules pour ce nouvel utilisateur
-                const existingCodes = new Set(Object.values(allUsers).map(u => u.myInviteCode).filter(Boolean));
+                const existingCodes = new Set(
+                    Object.values(allUsers)
+                        .map(u => String((u && u.myInviteCode) || '').trim().toLowerCase())
+                        .filter(Boolean)
+                );
+
                 let myNewInviteCode = generateSixLetterCode();
-                while (existingCodes.has(myNewInviteCode)) {
+                let safetyCounter = 0;
+                while (existingCodes.has(myNewInviteCode) && safetyCounter < 100) {
                     myNewInviteCode = generateSixLetterCode();
+                    safetyCounter++;
                 }
 
                 const userData = {
                     username: document.getElementById('username').value.trim(),
                     phone: phone,
                     password: pass,
-                    myInviteCode: myNewInviteCode, // Son propre code généré (6 lettres minuscules)
-                    referredBy: sponsorPhone,      // Téléphone du parrain pour les commissions 35% / 2% / 1%
+                    myInviteCode: myNewInviteCode,
+                    referredBy: sponsorPhone,
                     balance: 0,
                     totalInvested: 0,
                     vip: "aucun",
@@ -138,6 +158,7 @@
 
                 await fetch(`${DB_URL}/${phone}.json`, {
                     method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(userData)
                 });
 
@@ -146,6 +167,7 @@
                 window.location.href = "dashboard.html";
 
             } catch (err) {
+                console.error(err);
                 alert("Erreur de connexion au serveur.");
             } finally {
                 btn.disabled = false;
