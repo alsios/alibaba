@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alibaba.com - Connexion</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#FF6A00">
     <style>
         body { font-family: Arial, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
         .login-container { background-color: white; padding: 30px 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); width: 90%; max-width: 400px; text-align: center; }
@@ -34,6 +36,12 @@
     </div>
 
     <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(err => console.error('Erreur SW :', err));
+            });
+        }
+
         const DB_URL = "https://alibaba-f22a0-default-rtdb.firebaseio.com/users";
 
         document.getElementById('loginForm').onsubmit = async function(e) {
